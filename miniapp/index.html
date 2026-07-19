@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>KINO // Terminal</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Launch splash — shown instantly (before app.js/network finish), then
+     faded out once boot() has real content ready. Minimum 1s display time
+     enforced in app.js so the icon is always noticeable even on fast
+     connections. -->
+<div class="splash-screen" id="splashScreen">
+  <div class="splash-icon">
+    <img src="assets/splash-icon.png" alt="">
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="brand"><span class="brand-dot"></span>KINO<span style="color:var(--text-tertiary);font-weight:500;">.TERMINAL</span></div>
+  <div class="status-pill" id="movieCountPill">— FILM</div>
+</div>
+
+<div class="search-zone">
+  <div class="search-box">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="searchInput" type="text" placeholder="Kino nomi yoki kodini qidiring..." autocomplete="off">
+    <button class="search-clear" id="searchClear">✕</button>
+  </div>
+  <!-- NEW: live search suggestions panel (trending + recent), see prompt 2
+       "Aqlli qidiruv". Hidden unless the search box is focused with no
+       query typed yet; purely additive, does not change existing search
+       behavior in app.js. -->
+  <div class="search-suggest" id="searchSuggest" style="display:none;"></div>
+  <div class="search-results-count" id="searchResultsCount" style="display:none;"></div>
+</div>
+
+<div id="mainContent"></div>
+
+<!-- Floating premium bottom navigation (prompt 2 "Pastki navigatsiya").
+     Existing data-tab values (home/new/popular) are kept exactly as-is so
+     app.js's existing setActiveTab() switch keeps working unmodified; two
+     NEW tabs (genres/profile) are added alongside them. -->
+<div class="bottom-nav">
+  <div class="nav-item active" data-tab="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <span>ASOSIY</span>
+  </div>
+  <div class="nav-item" data-tab="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <span>QIDIRUV</span>
+  </div>
+  <div class="nav-item" data-tab="favorites">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.6Z"/></svg>
+    <span>SEVIMLI</span>
+  </div>
+  <div class="nav-item" data-tab="genres">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6l2 4h12v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3Z"/></svg>
+    <span>JANRLAR</span>
+  </div>
+  <div class="nav-item" data-tab="profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+    <span>PROFIL</span>
+  </div>
+</div>
+
+<div class="detail-overlay" id="detailOverlay"></div>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

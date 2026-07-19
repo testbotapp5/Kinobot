@@ -1,0 +1,1309 @@
+/* ============================================================
+   DESIGN TOKENS
+   Existing token names/values are kept exactly as they were so
+   nothing that already references them (inline styles, app.js)
+   breaks. New tokens are added alongside for the premium pass:
+   glass surfaces, soft elevation shadows, and refined gradients.
+   ============================================================ */
+:root {
+  --bg-void:        #08080d;
+  --bg-surface:     #0f0f18;
+  --bg-card:        #14141f;
+  --bg-card-hover:  #191926;
+  --bg-elevated:    #1c1c2a;
+
+  --neon-purple:    #a855f7;
+  --neon-purple-dim:#7c3aed40;
+  --neon-blue:      #00d4ff;
+  --neon-blue-dim:  #00d4ff40;
+  --neon-green:     #39ff88;
+  --neon-green-dim: #39ff8840;
+
+  --text-primary:   #eeeef5;
+  --text-secondary: #9494a8;
+  --text-tertiary:  #5c5c70;
+
+  --border-hairline: #26263a;
+  --border-glow:    rgba(168, 85, 247, 0.35);
+
+  --font-display: 'Rajdhani', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* ---- NEW premium tokens (additive only) ---- */
+  --glass-surface:      rgba(20, 20, 31, 0.62);
+  --glass-surface-soft: rgba(20, 20, 31, 0.4);
+  --glass-border:       rgba(255, 255, 255, 0.08);
+  --glass-highlight:    rgba(255, 255, 255, 0.06);
+
+  --shadow-soft:  0 8px 30px -10px rgba(0, 0, 0, 0.55);
+  --shadow-lift:  0 16px 44px -12px rgba(0, 0, 0, 0.6);
+  --shadow-glow-purple: 0 10px 32px -10px rgba(168, 85, 247, 0.45);
+  --shadow-glow-blue:   0 10px 32px -10px rgba(0, 212, 255, 0.4);
+
+  --gradient-premium: linear-gradient(135deg, #a855f7 0%, #7c3aed 55%, #00d4ff 130%);
+  --gradient-surface: linear-gradient(165deg, rgba(168,85,247,0.10), rgba(0,212,255,0.05) 60%, transparent);
+
+  --ease-premium: cubic-bezier(.16,.84,.32,1);
+  --ease-spring:  cubic-bezier(.34,1.32,.64,1);
+
+  --bottom-nav-h: 68px;
+
+  /* NEW: "premium emoji" look — a soft glow that mimics the glossy,
+     illuminated appearance of Telegram Premium custom emoji, applied to
+     every plain-Unicode emoji glyph throughout the Mini App (section
+     headers, badges, nav icons, tags, etc.) per the explicit requirement
+     "barcha oddiy emojilarni premium emojilarga oxshatib beza". A real
+     custom-emoji visual (animated, artist-drawn) isn't reproducible in a
+     web view with plain Unicode text, so this is the closest achievable
+     approximation: a subtle multi-layer drop-shadow glow + a touch of
+     saturation/brightness lift, kept gentle so text stays legible.
+  */
+  --emoji-glow: drop-shadow(0 0 3px rgba(168, 85, 247, 0.45)) drop-shadow(0 0 7px rgba(0, 212, 255, 0.22));
+}
+
+/* Applied directly to the small set of components that are ENTIRELY an
+   emoji glyph (nav icons rendered as emoji text, standalone badge icons,
+   etc.) — filter here only ever touches the glyph itself, never runs
+   over body copy, so readability is never affected. */
+.emoji-premium {
+  filter: var(--emoji-glow);
+  display: inline-block;
+  animation: emojiPremiumBreathe 3.2s ease-in-out infinite;
+}
+@keyframes emojiPremiumBreathe {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(168, 85, 247, 0.45)) drop-shadow(0 0 7px rgba(0, 212, 255, 0.22)); }
+  50%      { filter: drop-shadow(0 0 5px rgba(168, 85, 247, 0.65)) drop-shadow(0 0 10px rgba(0, 212, 255, 0.35)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emoji-premium { animation: none; }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  background: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   SPLASH SCREEN — launch icon animation (2026 redesign spec: "Mini app
+   ochilyotganda iconlanish sodir bo'lish kerak"). Shown instantly on
+   parse (before app.js or any network request resolves), then faded and
+   removed by app.js once real content is ready. A generic film-
+   clapperboard mark is used since no custom launch icon file was
+   supplied — replace the inline <svg> in index.html with an <img> once
+   one exists; these animation classes apply to either.
+   ============================================================ */
+.splash-screen {
+  position: fixed; inset: 0; z-index: 999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px;
+  background: var(--bg-void);
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% 30%, rgba(168, 85, 247, 0.16), transparent),
+    radial-gradient(ellipse 55% 35% at 80% 75%, rgba(0, 212, 255, 0.1), transparent);
+  transition: opacity 0.5s var(--ease-premium), visibility 0.5s;
+}
+.splash-screen.splash-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-icon {
+  width: 158px; height: 158px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 38px;
+  overflow: hidden;
+  box-shadow: var(--shadow-glow-purple), 0 12px 40px rgba(0,0,0,0.55);
+  animation: splashIconReveal 2s var(--ease-premium) both;
+}
+.splash-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* NEW: premium reveal — no shake/wobble. A slow, confident scale-and-
+   sharpen from a soft blur, with the glow gently breathing in behind it.
+   Runs for exactly 2s per the "iconlanish 2 second davom etsin" spec,
+   split so the settle (translateY easing to 0) finishes by ~65% and the
+   remaining time is spent on the glow breathing calmly at rest. */
+@keyframes splashIconReveal {
+  0%   { opacity: 0; transform: scale(0.86) translateY(10px); filter: blur(6px); box-shadow: 0 0 0 rgba(168,85,247,0), 0 12px 40px rgba(0,0,0,0.55); }
+  35%  { opacity: 1; transform: scale(1.015) translateY(0); filter: blur(0); }
+  65%  { transform: scale(1) translateY(0); box-shadow: var(--shadow-glow-purple), 0 12px 40px rgba(0,0,0,0.55); }
+  100% { transform: scale(1) translateY(0); box-shadow: var(--shadow-glow-purple), 0 12px 40px rgba(0,0,0,0.55); }
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(168, 85, 247, 0.14), transparent),
+    radial-gradient(ellipse 60% 40% at 90% 10%, rgba(0, 212, 255, 0.09), transparent),
+    radial-gradient(ellipse 50% 35% at 10% 60%, rgba(57, 255, 136, 0.045), transparent);
+  background-attachment: fixed;
+  padding-bottom: calc(var(--bottom-nav-h) * 1.3 + 26px + var(--safe-bottom));
+}
+
+::-webkit-scrollbar { display: none; }
+* { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+.scanline-wrap { position: relative; overflow: hidden; }
+.scanline-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(168,85,247,0.06) 50%, transparent 100%);
+  background-size: 100% 6px;
+  pointer-events: none;
+  opacity: 0.4;
+  animation: scanmove 8s linear infinite;
+}
+@keyframes scanmove {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 600px; }
+}
+
+/* ============================================================
+   TOPBAR — upgraded to a true glass surface (blur + tint + hairline
+   highlight) rather than a flat translucent bar.
+   ============================================================ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: calc(14px + var(--safe-top)) 18px 12px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--neon-green);
+  box-shadow: 0 0 8px var(--neon-green), 0 0 16px var(--neon-green);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.status-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--neon-green);
+  border: 1px solid var(--neon-green-dim);
+  background: rgba(57, 255, 136, 0.07);
+  padding: 5px 10px;
+  border-radius: 100px;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+.search-zone { padding: 14px 18px 4px; position: relative; }
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--glass-surface-soft);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  transition: border-color 0.25s var(--ease-premium), box-shadow 0.25s var(--ease-premium), background 0.25s ease;
+}
+.search-box:focus-within {
+  border-color: var(--neon-purple);
+  background: var(--glass-surface);
+  box-shadow: 0 0 0 3px var(--neon-purple-dim), var(--shadow-soft);
+}
+.search-box svg { flex-shrink: 0; opacity: 0.55; margin-right: 10px; }
+.search-box input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 15px;
+}
+.search-box input::placeholder { color: var(--text-tertiary); }
+.search-clear {
+  display: none;
+  background: none; border: none; color: var(--text-tertiary);
+  font-size: 18px; cursor: pointer; padding: 4px;
+}
+.search-clear.visible { display: block; }
+
+.search-results-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 10px 4px 0;
+}
+
+/* NEW: live suggestion dropdown (trending + recent searches). */
+.search-suggest {
+  position: absolute;
+  left: 18px; right: 18px; top: calc(100% + 2px);
+  z-index: 40;
+  background: var(--glass-surface);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lift);
+  padding: 10px;
+  animation: suggestIn 0.22s var(--ease-premium) both;
+}
+@keyframes suggestIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+.suggest-label {
+  font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--text-tertiary); padding: 6px 8px 4px;
+}
+/* NEW: header row pairing "Oxirgi qidiruvlar" with a clear-history action. */
+.suggest-label-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 8px 0 0;
+}
+.suggest-label-row .suggest-label { padding: 6px 0 4px; }
+.suggest-clear {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.02em;
+  color: var(--neon-pink, #ff4d6d); cursor: pointer; padding: 4px 6px;
+  border-radius: 8px; transition: background 0.15s ease, opacity 0.15s ease;
+  opacity: 0.85;
+}
+.suggest-clear:active { background: var(--bg-card-hover); opacity: 1; transform: scale(0.95); }
+.suggest-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 8px; border-radius: 10px; cursor: pointer;
+  transition: background 0.15s ease;
+}
+.suggest-row:active, .suggest-row:hover { background: var(--bg-card-hover); }
+.suggest-row svg { opacity: 0.5; flex-shrink: 0; }
+.suggest-row span { font-size: 13.5px; color: var(--text-secondary); }
+.suggest-row.trending span { color: var(--text-primary); }
+.suggest-empty { padding: 16px 8px; text-align: center; color: var(--text-tertiary); font-size: 12.5px; }
+
+/* ============================================================
+   HERO BANNER — now supports a real backdrop image + gradient
+   overlay + primary/secondary actions, per prompt 2. Falls back
+   to the original ambient-grid hero treatment when a movie has no
+   poster to feature, so the section never looks broken.
+   ============================================================ */
+.hero {
+  margin: 16px 18px 8px;
+  border-radius: var(--radius-lg);
+  position: relative;
+  min-height: 210px;
+  display: flex;
+  align-items: flex-end;
+  padding: 20px;
+  background: var(--gradient-surface);
+  border: 1px solid var(--border-glow);
+  overflow: hidden;
+  box-shadow: var(--shadow-lift);
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border-hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-hairline) 1px, transparent 1px);
+  background-size: 28px 28px;
+  opacity: 0.22;
+  mask-image: radial-gradient(ellipse 100% 100% at 50% 100%, black, transparent);
+}
+.hero-content { position: relative; z-index: 1; width: 100%; }
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--neon-blue);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  background: linear-gradient(90deg, #fff, var(--neon-purple) 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+.hero-sub {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  max-width: 34ch;
+}
+
+/* NEW: featured-movie hero variant — real backdrop image behind the
+   same content block above, with a gradient overlay for legibility. */
+.hero-featured {
+  background: var(--bg-elevated);
+  min-height: 300px;
+  padding: 22px 20px 22px;
+}
+.hero-featured .hero-backdrop {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+}
+.hero-featured::after {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(8,8,13,0.15) 0%, rgba(8,8,13,0.55) 55%, rgba(8,8,13,0.94) 100%),
+    linear-gradient(90deg, rgba(8,8,13,0.75) 0%, transparent 65%);
+}
+.hero-featured .hero-content { z-index: 2; }
+.hero-featured .hero-badge-row { display: flex; gap: 6px; margin-bottom: 10px; }
+.hero-badge {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.04em; padding: 4px 9px; border-radius: 7px;
+  background: rgba(0,0,0,0.4); backdrop-filter: blur(6px);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
+}
+.hero-badge.rating { color: #ffd166; border-color: rgba(255,209,102,0.3); }
+.hero-actions { display: flex; gap: 10px; margin-top: 14px; }
+.hero-btn-play, .hero-btn-fav {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--font-display); font-weight: 600; font-size: 14.5px;
+  border: none; cursor: pointer; border-radius: var(--radius-sm);
+  transition: transform 0.18s var(--ease-spring), box-shadow 0.2s ease, filter 0.2s ease;
+}
+.hero-btn-play {
+  flex: 1; padding: 13px; color: #fff;
+  background: var(--gradient-premium);
+  box-shadow: var(--shadow-glow-purple);
+}
+.hero-btn-play:active { transform: scale(0.97); filter: brightness(0.95); }
+.hero-btn-fav {
+  width: 48px; flex-shrink: 0; color: var(--text-primary);
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+}
+.hero-btn-fav.is-fav { color: var(--neon-green); border-color: var(--neon-green-dim); background: rgba(57,255,136,0.08); }
+.hero-btn-fav:active { transform: scale(0.92); }
+
+/* NEW: instant "pop" confirmation when a favorite is toggled — fixes
+   "sevimlilarga qo'shish tugmasi qotib ishlaydi... bosilgani
+   korinmayabdi". Re-triggered on every tap via classList remove + forced
+   reflow + re-add in app.js, so rapid repeated taps each get their own
+   visible pop rather than only the first one animating. */
+@keyframes favPop {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.35); }
+  60%  { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+.fav-pop { animation: favPop 0.4s var(--ease-spring); }
+
+.section { margin-top: 26px; }
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title .accent-bar {
+  width: 3px; height: 16px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--neon-purple), var(--neon-blue));
+}
+.section-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 18px 10px;
+  scroll-snap-type: x proximity;
+}
+
+/* ============================================================
+   MARQUEE RAILS — continuous right-to-left auto-scroll for Trending /
+   New-releases (per "o'ngdan chapga qarab uzluksiz harakatlanib, aylanib
+   turishi kerak"), with a faint neon glow traveling around the rail's
+   frame. See marqueeRailHtml() in app.js for the seamless-loop technique
+   (duplicated card list + -50% transform).
+
+   FIX: the animation previously appeared frozen/non-functional. Two
+   causes, both fixed here:
+   1) `.rail-marquee-frame:hover .marquee-track { animation-play-state:
+      paused }` — on mobile WebViews (which is 100% of real usage here,
+      this is a Telegram Mini App), a touch can leave the element stuck
+      in a lingering :hover state indefinitely, permanently pausing the
+      animation after the very first tap. Removed entirely — tapping a
+      card to open it works regardless of whether the marquee is
+      scrolling (see bindCardClicks in app.js), so pausing on touch was
+      never actually necessary for tap-to-open to work.
+   2) `.rail-marquee-frame > .rail` still carried `overflow-x: auto` +
+      `scroll-snap-type` from the plain (non-marquee) .rail rules, which
+      let native touch-scrolling fight the CSS `transform` animation —
+      whichever last set the visual position "won", making it look stuck
+      or janky. Now explicitly reset to `overflow: hidden` and
+      `scroll-snap-type: none` so ONLY the transform animation drives
+      horizontal movement.
+   ============================================================ */
+.rail-marquee-frame {
+  position: relative;
+  margin: 0 18px;
+  border-radius: calc(var(--radius-md) + 6px);
+  padding: 1px;
+  overflow: hidden;
+}
+/* The traveling glow: a large conic gradient slowly rotating behind the
+   frame, clipped to just a thin ring by the padding above + the opaque
+   background of .rail-marquee-frame::before being subtracted visually.
+   Kept deliberately faint (low opacity, narrow bright arc) per "bilinar
+   bilinmas" (barely noticeable) — this is ambience, not a spotlight. */
+.rail-marquee-frame::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 260deg,
+    rgba(168, 85, 247, 0.35) 300deg,
+    rgba(0, 212, 255, 0.45) 330deg,
+    transparent 360deg
+  );
+  animation: marqueeGlowSpin 6s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+.rail-marquee-frame > .rail {
+  position: relative;
+  z-index: 1;
+  background: var(--bg-void);
+  border-radius: inherit;
+  margin: 0;
+  overflow: hidden;
+  scroll-snap-type: none;
+  touch-action: pan-y; /* let vertical page scroll pass through; horizontal is fully automatic, never manually dragged */
+  padding: 10px 0;
+}
+@keyframes marqueeGlowSpin {
+  to { transform: rotate(360deg); }
+}
+
+.marquee-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  padding: 0 18px;
+  will-change: transform;
+  /* transform is normally driven imperatively every frame by
+     initMarquees() in app.js. If that fails to start for any reason
+     (see the .marquee-track-css-fallback rule below), a pure-CSS
+     @keyframes animation takes over instead — a second, fully
+     independent mechanism so the carousel still moves even if the JS
+     path can't for some WebView-specific reason. */
+}
+/* FALLBACK: activated via JS (see app.js's initMarquees — if the
+   requestAnimationFrame-based measurement never succeeds after all
+   retries, this class is added instead) or, defensively, via a delayed
+   check that adds it to any track whose JS animation never actually
+   moved it. Either way, this uses a completely different mechanism
+   (browser-native CSS @keyframes) than the JS transform loop, so a
+   failure in one doesn't imply a failure in the other. */
+.marquee-track.marquee-track-css-fallback {
+  animation: marqueeScrollFallback var(--marquee-duration, 30s) linear infinite;
+}
+.marquee-track.marquee-track-css-fallback.marquee-track--fast {
+  --marquee-duration: 24s;
+}
+@keyframes marqueeScrollFallback {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track.marquee-track-css-fallback { animation: none; }
+  .rail-marquee-frame::before { animation: none; }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 0 18px;
+}
+
+/* ============================================================
+   MOVIE CARDS — premium pass: layered shadow, shimmer sweep on
+   hover/press, HD/4K + NEW badges, refined rounded corners.
+   ============================================================ */
+.card {
+  position: relative;
+  flex: 0 0 132px;
+  scroll-snap-align: start;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.26s var(--ease-spring), border-color 0.22s ease, box-shadow 0.26s ease;
+}
+/* NEW: Trending/New-releases marquee cards render ~0.75x smaller than
+   the default 132px rail card, per "hozir 1x kattalikda turibsa ...
+   0.75 qolsin". Tapping still works exactly like any other card (same
+   .card[data-code] selector picked up by bindCardClicks in app.js) even
+   while the marquee is animating. */
+.marquee-track .card {
+  flex: 0 0 99px;
+}
+.marquee-track .card .card-title { font-size: 11.5px; }
+.marquee-track .card .card-meta { font-size: 9.5px; }
+.marquee-track .card .card-quality { font-size: 8.5px; padding: 2px 5px; }
+.marquee-track .card .card-new-badge { font-size: 8.5px; padding: 2px 5px; }
+
+.grid .card {
+  flex: unset;
+  width: 100%;
+  border-radius: calc(var(--radius-md) * 0.85);
+}
+/* NEW: grid cards (the "Barcha kinolar" section) render ~0.85x smaller
+   than the default 132px rail card and use a 3-column grid (see .grid
+   above), matching the requirement precisely: "hozir 1x kattalikda
+   turibsa ... 0.85x qolsin ... 3 qator joylansin". Meta text and badges
+   are scaled down proportionally so they stay legible at the smaller
+   card width instead of overflowing. */
+.grid .card .card-title { font-size: 12px; }
+.grid .card .card-meta { font-size: 10px; }
+.grid .card .card-quality { font-size: 9px; padding: 2px 5px; }
+.grid .card .card-new-badge { font-size: 9px; padding: 2px 5px; }
+.card:active { transform: scale(0.96); }
+.card.in-view-hover, .card:hover {
+  border-color: var(--neon-purple);
+  box-shadow: 0 0 0 1px var(--border-glow), var(--shadow-glow-purple);
+}
+.card-poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  background: linear-gradient(145deg, var(--bg-elevated), var(--bg-card));
+  position: relative;
+  overflow: hidden;
+}
+.card-poster img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; transition: transform 0.4s var(--ease-premium); }
+.card:active .card-poster img { transform: scale(1.04); }
+.card-poster .no-poster {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 24px;
+}
+.card-poster::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(8,8,13,0.75) 100%);
+  pointer-events: none;
+}
+.card-quality {
+  position: absolute; top: 7px; right: 7px; z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--bg-void);
+  background: var(--neon-green);
+  padding: 2px 6px;
+  border-radius: 5px;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 8px -2px rgba(57,255,136,0.6);
+}
+/* NEW: "NEW" ribbon badge for recently uploaded movies (uses existing
+   `uploaded_at` data already returned by the API — no backend change). */
+.card-new-badge {
+  position: absolute; top: 7px; left: 7px; z-index: 1;
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  color: #fff; background: var(--gradient-premium);
+  padding: 2px 7px; border-radius: 5px; letter-spacing: 0.03em;
+  box-shadow: var(--shadow-glow-purple);
+}
+.card-views {
+  position: absolute; bottom: 7px; left: 7px; z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #fff;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  padding: 2px 6px;
+  border-radius: 5px;
+  display: flex; align-items: center; gap: 3px;
+}
+/* NEW: favorite star indicator on the card itself, so favorited movies
+   are recognizable at a glance in grids/rails without opening detail. */
+.card-fav-mark {
+  position: absolute; bottom: 7px; right: 7px; z-index: 1;
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8,8,13,0.6); backdrop-filter: blur(4px);
+  color: var(--neon-green); font-size: 12px;
+  border: 1px solid var(--neon-green-dim);
+}
+.card-body { padding: 9px 10px 11px; }
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  margin-bottom: 4px;
+}
+.card-meta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.card-meta .dot { opacity: 0.5; }
+
+.chip-row {
+  display: flex; gap: 8px; overflow-x: auto;
+  padding: 0 18px 4px;
+}
+.chip {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 8px 14px;
+  border-radius: 100px;
+  border: 1px solid var(--border-hairline);
+  background: var(--glass-surface-soft);
+  backdrop-filter: blur(8px);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s var(--ease-premium);
+  white-space: nowrap;
+}
+.chip.active {
+  color: var(--bg-void);
+  background: var(--neon-purple);
+  border-color: var(--neon-purple);
+  font-weight: 600;
+  box-shadow: var(--shadow-glow-purple);
+}
+
+/* ============================================================
+   GENRE CARDS (prompt 2 "Janrlar" — premium cards, replacing what
+   was previously a plain chip list on this dedicated tab). Genre
+   pill chips above stay as-is for inline filtering on Home.
+   ============================================================ */
+.genre-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 4px 18px 10px;
+}
+.genre-card {
+  position: relative;
+  border-radius: var(--radius-md);
+  padding: 18px 16px;
+  min-height: 92px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.24s var(--ease-spring), box-shadow 0.24s ease;
+}
+.genre-card:active { transform: scale(0.96); }
+.genre-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  opacity: 0.85;
+}
+.genre-card:nth-child(6n+1)::before { background: linear-gradient(135deg, #a855f7, #6d28d9); }
+.genre-card:nth-child(6n+2)::before { background: linear-gradient(135deg, #00d4ff, #0891b2); }
+.genre-card:nth-child(6n+3)::before { background: linear-gradient(135deg, #39ff88, #059669); }
+.genre-card:nth-child(6n+4)::before { background: linear-gradient(135deg, #f97316, #b45309); }
+.genre-card:nth-child(6n+5)::before { background: linear-gradient(135deg, #ec4899, #a21caf); }
+.genre-card:nth-child(6n+6)::before { background: linear-gradient(135deg, #eab308, #a16207); }
+.genre-card-icon { position: relative; z-index: 1; font-size: 22px; margin-bottom: 6px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4)); }
+.genre-card-name {
+  position: relative; z-index: 1;
+  font-family: var(--font-display); font-weight: 700; font-size: 15.5px; color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+.genre-card-count {
+  position: relative; z-index: 1;
+  font-family: var(--font-mono); font-size: 10.5px; color: rgba(255,255,255,0.85);
+  margin-top: 2px;
+}
+
+/* ============================================================
+   PROFILE (prompt 2 "Profil" — new tab).
+   ============================================================ */
+.profile-header {
+  margin: 20px 18px 6px;
+  padding: 24px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--gradient-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-soft);
+  display: flex; align-items: center; gap: 16px;
+}
+.profile-avatar {
+  width: 60px; height: 60px; border-radius: 50%;
+  background: var(--gradient-premium);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 700; font-size: 22px; color: #fff;
+  box-shadow: var(--shadow-glow-purple);
+  flex-shrink: 0; overflow: hidden;
+}
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-name { font-family: var(--font-display); font-weight: 700; font-size: 19px; margin-bottom: 3px; }
+.profile-premium-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  color: #ffd166; background: rgba(255,209,102,0.1);
+  border: 1px solid rgba(255,209,102,0.3);
+  padding: 2px 8px; border-radius: 100px; margin-top: 4px;
+}
+.profile-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin: 18px 18px 0;
+}
+.profile-stat {
+  background: var(--glass-surface-soft);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 14px 10px;
+  text-align: center;
+}
+.profile-stat-value {
+  font-family: var(--font-display); font-weight: 700; font-size: 20px;
+  background: linear-gradient(90deg, #fff, var(--neon-purple) 140%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.profile-stat-label {
+  font-family: var(--font-mono); font-size: 9.5px; color: var(--text-tertiary);
+  text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;
+}
+
+/* ============================================================
+   FAVORITES tab — view/sort controls (prompt 2 "Grid/List
+   ko'rinishi, saralash, filtrlash").
+   ============================================================ */
+.fav-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px 12px; gap: 10px;
+}
+.fav-toolbar-group { display: flex; gap: 6px; }
+.fav-toggle-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--glass-surface-soft); border: 1px solid var(--border-hairline);
+  color: var(--text-tertiary); cursor: pointer;
+  transition: all 0.18s ease;
+}
+.fav-toggle-btn.active { color: var(--neon-purple); border-color: var(--neon-purple-dim); background: rgba(168,85,247,0.08); }
+.fav-sort-select {
+  font-family: var(--font-mono); font-size: 11.5px;
+  background: var(--glass-surface-soft); color: var(--text-secondary);
+  border: 1px solid var(--border-hairline); border-radius: 10px;
+  padding: 8px 10px; appearance: none;
+}
+.list-row {
+  display: flex; gap: 12px; padding: 10px 18px;
+  align-items: center;
+  animation: fadeIn 0.3s var(--ease-premium) both;
+}
+.list-row .list-poster {
+  width: 56px; height: 84px; border-radius: 10px; overflow: hidden; flex-shrink: 0;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-soft);
+}
+.list-row .list-poster img { width: 100%; height: 100%; object-fit: cover; }
+.list-row-body { flex: 1; min-width: 0; }
+.list-row-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-row-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+.list-row-remove {
+  width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,90,90,0.08); border: 1px solid rgba(255,90,90,0.25);
+  color: #ff5a5a; cursor: pointer;
+}
+.list-row.removing { animation: rowRemove 0.32s var(--ease-premium) forwards; }
+@keyframes rowRemove { to { opacity: 0; transform: translateX(24px) scale(0.96); height: 0; margin: 0; padding-top: 0; padding-bottom: 0; } }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-elevated) 37%, var(--bg-card) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-wave 1.4s ease infinite;
+}
+@keyframes skeleton-wave {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+.skel-card { flex: 0 0 132px; }
+.skel-poster { aspect-ratio: 2/3; border-radius: var(--radius-md); }
+.skel-line { height: 10px; border-radius: 4px; margin-top: 8px; }
+
+.state-panel {
+  margin: 40px 24px;
+  text-align: center;
+  padding: 32px 20px;
+  border: 1px dashed var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--glass-surface-soft);
+  backdrop-filter: blur(10px);
+}
+.state-icon {
+  font-size: 34px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 0 12px var(--neon-purple-dim));
+}
+.state-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+.state-sub {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+.btn-retry {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--neon-blue);
+  background: rgba(0,212,255,0.08);
+  border: 1px solid var(--neon-blue-dim);
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.btn-retry:active { transform: scale(0.97); }
+
+/* NEW: mandatory-subscription screen channel list (renderSubscriptionRequired). */
+.sub-channel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  margin-top: 6px;
+}
+.sub-channel-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: var(--text-primary);
+  transition: border-color 0.2s var(--ease-premium), background 0.2s ease, transform 0.15s var(--ease-spring);
+}
+.sub-channel-item:active { transform: scale(0.97); background: var(--bg-card-hover); }
+.sub-channel-icon { font-size: 18px; flex-shrink: 0; }
+.sub-channel-title { flex: 1; font-size: 13.5px; font-weight: 600; }
+.sub-channel-arrow { color: var(--neon-blue); font-family: var(--font-mono); }
+
+/* ============================================================
+   BOTTOM NAV — premium floating pill (prompt 2), still anchored to
+   the bottom edge with safe-area support, five tabs now.
+   Raised +0.7mm (~2.65px @96dpi) off the bottom edge and scaled 1.3x
+   (icons, text, tap targets) per the 2026 redesign spec, so buttons are
+   easier to hit and read one-handed.
+   ============================================================ */
+.bottom-nav {
+  position: fixed;
+  left: 12px; right: 12px;
+  bottom: calc(12.65px + var(--safe-bottom));
+  z-index: 60;
+  display: flex;
+  padding: 10px 8px;
+  height: calc(var(--bottom-nav-h) * 1.3);
+  background: var(--glass-surface);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-radius: 26px;
+  box-shadow: var(--shadow-lift);
+}
+.nav-item {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 8px 3px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s var(--ease-spring);
+  position: relative;
+  border-radius: 18px;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+/* NEW: "Parallax + Slide" — icon and label shift at different rates when
+   a tab activates (the icon moves further/faster than the label, the
+   classic parallax depth cue), and the whole item performs a brief
+   horizontal slide on tap so switching tabs feels directional rather
+   than a flat swap. */
+.nav-item svg {
+  width: 26px; height: 26px;
+  transition: transform 0.3s var(--ease-spring);
+}
+.nav-item span {
+  font-size: 12.35px; font-family: var(--font-mono); letter-spacing: 0.02em; font-weight: 600;
+  transition: transform 0.3s var(--ease-spring), opacity 0.3s ease;
+}
+.nav-item.active { color: var(--neon-purple); }
+/* Icon leads the motion (moves more) — foreground layer of the parallax pair. */
+.nav-item.active svg { transform: translateY(-3px) scale(1.08); }
+/* Label trails behind (moves less, slight delay via a shorter distance)
+   — background layer, creating the parallax depth difference. */
+.nav-item.active span { transform: translateY(-1px); }
+.nav-item.active::before {
+  content: '';
+  position: absolute; top: 2px; left: 50%; transform: translateX(-50%);
+  width: 36px; height: 36px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(168,85,247,0.22), transparent 70%);
+  z-index: -1;
+  animation: navGlowPulse 1.8s ease-in-out infinite;
+}
+@keyframes navGlowPulse {
+  0%, 100% { opacity: 0.7; transform: translateX(-50%) scale(1); }
+  50%      { opacity: 1;   transform: translateX(-50%) scale(1.12); }
+}
+/* Tap feedback: a quick horizontal micro-slide (direction set inline via
+   --nav-slide-dir by app.js, based on whether the newly-tapped tab sits
+   left or right of the previously active one) layered on top of the
+   existing press-scale, giving the "Slide" half of "Parallax + Slide". */
+.nav-item:active {
+  transform: scale(0.88) translateX(calc(var(--nav-slide-dir, 0) * 3px));
+}
+.nav-item.nav-slide-in {
+  animation: navSlideIn 0.32s var(--ease-spring) both;
+}
+@keyframes navSlideIn {
+  from { transform: translateX(calc(var(--nav-slide-dir, 0) * -8px)); opacity: 0.4; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* ============================================================
+   MOVIE DETAIL OVERLAY — this is the app's modal, so it uses "Fade +
+   Scale" per spec: fades in from ~92% scale to 100% while fading in
+   opacity, and reverses on close. Previously used a slide-up-from-bottom
+   transform; replaced to match the explicit requirement.
+   ============================================================ */
+.detail-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--bg-void);
+  overflow-y: auto;
+  opacity: 0;
+  transform: scale(0.94);
+  visibility: hidden;
+  transition: opacity 0.3s var(--ease-premium), transform 0.3s var(--ease-premium), visibility 0.3s;
+  transform-origin: center center;
+}
+.detail-overlay.open {
+  opacity: 1;
+  transform: scale(1);
+  visibility: visible;
+}
+/* NEW: "Orqaga qaytish: Slide" — the back-arrow/hardware-back close path
+   (see closeDetail(true) in app.js) slides the sheet down and out instead
+   of the default fade+scale, so "going back" reads as a distinct,
+   directional motion from a generic modal dismissal. */
+.detail-overlay.closing-slide {
+  transition: transform 0.26s var(--ease-premium), opacity 0.26s var(--ease-premium);
+  transform: translateY(6%) scale(0.98);
+  opacity: 0;
+}
+
+/* NEW: Shared Element Transition tuning for the poster morph (see
+   withPosterTransition in app.js). By default the View Transitions API
+   just cross-fades old/new at 0.25s ease — this overrides that with the
+   app's own premium easing and a touch more duration so the poster
+   visibly grows/moves from the card's position into the hero rather than
+   simply dissolving in place. */
+::view-transition-group(shared-poster) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-premium);
+}
+::view-transition-old(shared-poster),
+::view-transition-new(shared-poster) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-premium);
+}
+
+.detail-hero { position: relative; height: 46vh; min-height: 300px; }
+.detail-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* NEW: gyroscope-driven parallax tilt target (see startGyroscope/applyParallax
+   in app.js). will-change hints the browser to keep this on the GPU
+   compositor so the per-frame transform updates stay smooth. */
+.parallax-target {
+  width: 100%; height: 100%;
+  transition: transform 0.12s linear;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.detail-hero .no-poster-lg {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 46px; color: var(--text-tertiary);
+  background: linear-gradient(145deg, var(--bg-elevated), var(--bg-card));
+}
+.detail-hero-fade {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(8,8,13,0.2) 0%, rgba(8,8,13,0.6) 55%, var(--bg-void) 100%);
+}
+.detail-back {
+  position: absolute; top: calc(16px + var(--safe-top)); left: 16px;
+  width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(8,8,13,0.6);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 2;
+  transition: transform 0.18s var(--ease-spring);
+}
+.detail-back:active { transform: scale(0.9); }
+.detail-code-badge {
+  position: absolute; top: calc(16px + var(--safe-top)); right: 16px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--neon-green);
+  background: rgba(8,8,13,0.6); backdrop-filter: blur(10px);
+  border: 1px solid var(--neon-green-dim);
+  padding: 8px 12px; border-radius: 100px; z-index: 2;
+  white-space: nowrap;
+}
+
+.detail-body { padding: 0 20px 32px; margin-top: -54px; position: relative; z-index: 1; }
+.detail-title {
+  font-family: var(--font-display); font-weight: 700; font-size: 25px;
+  line-height: 1.15; margin-bottom: 4px;
+}
+.detail-original {
+  font-size: 13px; color: var(--text-secondary); font-style: italic; margin-bottom: 14px;
+}
+.detail-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+.detail-tag {
+  font-family: var(--font-mono); font-size: 11px;
+  padding: 5px 10px; border-radius: 7px;
+  background: var(--glass-surface-soft); border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  backdrop-filter: blur(6px);
+}
+.detail-tag.accent { color: var(--neon-purple); border-color: var(--neon-purple-dim); }
+
+/* Sticky action bar (prompt 2 "Sticky Action Bar") — actions remain
+   reachable while scrolling a long detail page instead of only living
+   at the top, in addition to the original inline action row. */
+.detail-actions { display: flex; gap: 10px; margin-bottom: 22px; }
+.detail-actions-sticky {
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; gap: 10px;
+  padding: 12px 20px calc(12px + var(--safe-bottom));
+  margin: 0 -20px;
+  background: linear-gradient(180deg, transparent, var(--bg-void) 30%);
+}
+.btn-primary, .btn-secondary, .btn-download {
+  flex: 1;
+  font-family: var(--font-display); font-weight: 600; font-size: 15px;
+  padding: 14px; border-radius: var(--radius-sm);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform 0.18s var(--ease-spring), filter 0.2s ease;
+}
+.btn-primary {
+  background: var(--gradient-premium);
+  color: #fff;
+  box-shadow: var(--shadow-glow-purple);
+}
+.btn-primary:active { transform: scale(0.98); filter: brightness(0.96); }
+.btn-download {
+  background: rgba(0,212,255,0.1);
+  color: var(--neon-blue);
+  border: 1px solid var(--neon-blue-dim);
+  /* Raised 0.7mm (~2.65px @96dpi) per spec — translateY keeps the flex
+     row's layout/spacing untouched, only the button's own paint position shifts. */
+  transform: translateY(-2.65px);
+}
+.btn-download:active { transform: translateY(-2.65px) scale(0.97); }
+.btn-secondary {
+  background: var(--glass-surface-soft);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  flex: 0 0 52px;
+}
+.btn-secondary.is-fav { color: var(--neon-green); border-color: var(--neon-green-dim); }
+.btn-secondary:active { transform: scale(0.92); }
+
+.detail-section-title {
+  font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--text-tertiary); margin: 20px 0 8px;
+}
+.detail-desc { font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
+
+.spec-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  margin-top: 8px;
+}
+.spec-item {
+  background: var(--glass-surface-soft);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+}
+.spec-label {
+  font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary);
+  text-transform: uppercase; margin-bottom: 3px;
+}
+.spec-value { font-size: 13.5px; font-weight: 500; }
+
+/* NEW: horizontal rails for "O'xshash kinolar" / "Tavsiya etilgan
+   kinolar" at the bottom of the detail page — reuses .rail/.card. */
+.detail-related { margin-top: 8px; }
+
+.detail-loading, .detail-error {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100vh; gap: 14px;
+}
+
+.toast {
+  position: fixed; bottom: calc(var(--bottom-nav-h) + 26px + var(--safe-bottom)); left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--glass-surface); backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  padding: 12px 20px; border-radius: 100px; font-size: 13px;
+  z-index: 200; opacity: 0; transition: all 0.32s var(--ease-spring);
+  pointer-events: none; white-space: nowrap;
+  box-shadow: var(--shadow-lift);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ============================================================
+   MICRO-ANIMATIONS — fade / scale / slide / ripple, applied
+   consistently and respecting prefers-reduced-motion (handled above).
+   ============================================================ */
+.fade-in { animation: fadeIn 0.42s var(--ease-premium) both; }
+
+/* NEW: smooth genre-switch transition (see renderHomeSmooth in app.js).
+   Fixes "u janrdan bu janrga otganda ekran pirpirab ketmoqda" — genre
+   switching previously replaced the entire screen's innerHTML in one
+   synchronous step with no transition at all, which reads as a flash/
+   flicker. #mainContent briefly fades to near-invisible, the content
+   swap happens while it's faded out (so the swap itself is never seen),
+   then it fades back in. */
+#mainContent {
+  transition: opacity 0.14s ease-out;
+}
+#mainContent.content-fade-out {
+  opacity: 0.15;
+}
+#mainContent.content-fade-in {
+  animation: contentFadeIn 0.22s var(--ease-premium) both;
+}
+@keyframes contentFadeIn {
+  from { opacity: 0.15; }
+  to   { opacity: 1; }
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.scale-in { animation: scaleIn 0.3s var(--ease-spring) both; }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+
+.slide-in-right { animation: slideInRight 0.36s var(--ease-premium) both; }
+@keyframes slideInRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+
+/* Staggered entrance for grid/rail children — applied via inline
+   --stagger-index custom property, degrades gracefully if unset. */
+.stagger-item {
+  animation: fadeIn 0.42s var(--ease-premium) both;
+  animation-delay: calc(var(--stagger-index, 0) * 45ms);
+}
+
+/* Ripple feedback on tap for primary interactive surfaces. */
+.ripple-surface { position: relative; overflow: hidden; }
+.ripple {
+  position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,0.35);
+  transform: scale(0); animation: rippleAnim 0.55s var(--ease-premium);
+  pointer-events: none;
+}
+@keyframes rippleAnim { to { transform: scale(2.6); opacity: 0; } }
+
+/* Pull-to-refresh indicator (prompt 2 "Pull Animation"). */
+.pull-indicator {
+  display: flex; align-items: center; justify-content: center;
+  height: 0; overflow: hidden; color: var(--text-tertiary);
+  transition: height 0.2s var(--ease-premium);
+}
+.pull-indicator.visible { height: 44px; }
+.pull-indicator svg { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (min-width: 640px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .genre-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (min-width: 900px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .bottom-nav { max-width: 480px; left: 50%; right: auto; transform: translateX(-50%); }
+}
+
+/* Landscape mode (prompt 2 "Landscape Mode") — keep the bottom nav
+   from eating too much vertical space on short viewports. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .bottom-nav { height: 56px; }
+  .nav-item span { display: none; }
+  body { padding-bottom: calc(56px + 18px + var(--safe-bottom)); }
+}
